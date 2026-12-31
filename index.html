@@ -42,6 +42,18 @@ h1,h2{font-family:"Playfair Display",Georgia,serif;font-weight:700;line-height:1
 .env .flap{position:absolute;inset:0;border-radius:10px;background:linear-gradient(180deg,#fff8ea 0%,#f0dfbd 55%,#d6bd8c 100%);clip-path:polygon(0 0,100% 0,50% 58%);transform-origin:top;transition:transform .9s}
 .env::after{content:"";position:absolute;inset:0;border-radius:10px;pointer-events:none;opacity:.55;mix-blend-mode:multiply;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .25 0 0 0 .55 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>")}
 .env .seal{z-index:2;position:absolute;left:50%;top:56%;width:23%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:47% 53% 50% 50%/52% 48% 53% 47%;background:radial-gradient(circle at 35% 28%,#f06a7e,#b3152f 62%,#7d0c20);box-shadow:inset 0 0 0 5px rgba(110,8,26,.4),inset 0 -5px 9px rgba(0,0,0,.4),inset 0 4px 6px rgba(255,170,180,.5),0 5px 12px rgba(0,0,0,.45);display:grid;place-items:center;color:#ffd9de;font-size:clamp(18px,6vw,24px);transition:transform .5s,opacity .5s}
+.env .photo{position:absolute;inset:0;border-radius:3px;background:center/146.4% auto no-repeat;opacity:0;transition:opacity .7s;z-index:3}
+.env.hasphoto{aspect-ratio:1.415;width:min(84vw,340px)}
+.env.hasphoto .photo{opacity:1}
+.env.hasphoto .body,.env.hasphoto .fold,.env.hasphoto .flap,.env.hasphoto .seal{opacity:0}
+.env.hasphoto::after{display:none}
+.env.hasphoto.ready{animation:float 5s ease-in-out infinite,rg 1.3s ease-in-out infinite}
+@keyframes rg{50%{filter:drop-shadow(0 0 26px rgba(255,214,140,.85)) drop-shadow(0 22px 30px rgba(0,0,0,.5))}}
+#bgv{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s;pointer-events:none;z-index:0}
+#bgv.on{opacity:.9}#bgv.dim{opacity:.28}
+body.rose #bgv{opacity:0}
+#s-year .year,#s-year .hny{position:relative}
+#s-year .hny{text-shadow:0 2px 14px rgba(0,0,0,.8)}
 .env.shake{animation:shake .45s}
 .env.ready .seal{animation:pulse 1.1s ease-in-out infinite}
 .env.open .seal{transform:translate(-50%,-50%) scale(0);opacity:0}
@@ -105,7 +117,7 @@ h1,h2{font-family:"Playfair Display",Georgia,serif;font-weight:700;line-height:1
 .link{margin-top:18px;background:none;border:0;color:#b3214f;font:500 14px Inter,sans-serif;text-decoration:underline;opacity:.7;cursor:pointer}
 @media (max-height:640px){.name{font-size:52px;margin-bottom:16px}.count{font-size:38px;margin-top:18px}.paper p{font-size:22px}}
 @media (min-width:900px) and (min-height:700px){
-.eyebrow{font-size:15px}.name{font-size:92px;margin-bottom:34px}.env{width:400px}.count{font-size:64px;margin-top:38px}.sub{font-size:16px}.tease{font-size:32px;min-height:42px}
+.eyebrow{font-size:15px}.name{font-size:92px;margin-bottom:34px}.env{width:400px}.env.hasphoto{width:440px}.count{font-size:64px;margin-top:38px}.sub{font-size:16px}.tease{font-size:32px;min-height:42px}
 .big{font-size:38vh}.hny{font-size:46px}
 .paper{width:560px;padding:34px 38px 28px;min-height:0}.paper p{font-size:30px;line-height:44px;min-height:44px}.paper{background-image:repeating-linear-gradient(180deg,transparent 0 43px,rgba(180,140,120,.22) 43px 44px);background-position:0 26px}.paper .to,.paper .sign{font-size:36px}.paper .ps{font-size:23px;line-height:32px}
 .heart{width:260px}.tap{font-size:32px}.fav{font-size:72px}
@@ -119,6 +131,7 @@ h2{font-size:40px}.card{width:460px}.card .under span{font-size:34px}
 </head>
 <body>
 <div class="bg night"></div><div class="bg rose"></div><div class="stars"></div>
+<video id="bgv" muted playsinline loop preload="auto"></video>
 <canvas id="fx"></canvas>
 <div class="big" id="big"></div><div class="flash" id="flash"></div>
 
@@ -126,7 +139,7 @@ h2{font-size:40px}.card{width:460px}.card .under span{font-size:34px}
   <p class="eyebrow">a letter for</p>
   <h1 class="name">Thamee</h1>
   <button class="env" id="env" aria-label="Sealed envelope">
-    <span class="body"></span><span class="fold"></span><span class="flap"></span><span class="seal">&#10084;</span>
+    <span class="photo"></span><span class="body"></span><span class="fold"></span><span class="flap"></span><span class="seal">&#10084;</span>
   </button>
   <div class="count" id="count">--:--:--</div>
   <p class="sub" id="hint">opens at midnight &middot; Sri Lanka time</p>
@@ -240,6 +253,12 @@ function rose(on){document.body.classList.toggle("rose",on);var m=document.query
 /* ---- lock ---- */
 var env=$("env"),count=$("count"),hint=$("hint"),tease=$("tease"),big=$("big");
 var TEASE=["nice try, Thamee.","not yet.","patience, madam.","the seal says no.","still not midnight.","you're cute when you're impatient.","Santa is watching.","good things take time.","okay, that tickles.","almost. not really."];
+var ENV_IMG="https://d8j0ntlcm91z4.cloudfront.net/user_3NHtlHc1xgtJJ1L1Jk9CzQih0q2/hf_20261231_181304_cd912d21-59b4-4986-8f2d-fedd59acddda.9cbb03bfc6ec1e5a12371881a212d5473560c7c12d6f23be56a662c235774d76.png";
+var BG_VID="https://d8j0ntlcm91z4.cloudfront.net/user_3NHtlHc1xgtJJ1L1Jk9CzQih0q2/hf_20261231_181303_ec146d96-0f41-4257-9d7b-6e8ef57939fc.mp4";
+(function(){var im=new Image();im.onload=function(){env.querySelector(".photo").style.backgroundImage="url('"+ENV_IMG+"')";env.classList.add("hasphoto")};im.src=ENV_IMG})();
+var bgv=$("bgv"),vidOK=false;
+if(BG_VID.indexOf("http")===0){bgv.addEventListener("canplay",function(){vidOK=true});bgv.addEventListener("error",function(){vidOK=false});bgv.src=BG_VID;try{bgv.load()}catch(e){}}
+function vid(mode){if(!vidOK){bgv.className="";return}bgv.className=mode||"";if(mode){var pr=bgv.play();if(pr&&pr.catch)pr.catch(function(){})}else{try{bgv.pause()}catch(e){}}}
 var unlocked=false,opened=false,lastBig=-1,ti=0,tT=null,tick=null;
 function pad(n){return(n<10?"0":"")+n}
 function update(){
@@ -265,8 +284,8 @@ env.addEventListener("click",function(){
 });
 function openIt(){
   if(opened)return;opened=true;env.classList.remove("ready");env.classList.add("open");
-  var fl=$("flash");fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");setTimeout(function(){go("s-year");fireworks(true,300);burst(W/2,H*.3,"#ffe9b0","#ff8fb0");burst(W*.25,H*.22,"#9be7ff");burst(W*.75,H*.24,"#ffd166")},700);
-  setTimeout(function(){fireworks(true,1000);go("s-letter");typeLetter()},6200);
+  var fl=$("flash");fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");setTimeout(function(){go("s-year");vid("on");fireworks(true,vidOK?620:300);burst(W/2,H*.3,"#ffe9b0","#ff8fb0");burst(W*.25,H*.22,"#9be7ff");burst(W*.75,H*.24,"#ffd166")},700);
+  setTimeout(function(){fireworks(true,vidOK?1800:1000);vid("dim");go("s-letter");typeLetter()},6200);
 }
 
 /* ---- letter ---- */
@@ -288,7 +307,7 @@ function typeLetter(){
     if(ci>=LINES[li].length){li++;ci=0;p=null;setTimeout(step,420)}else setTimeout(step,34);
   })();
 }
-$("b-letter").onclick=function(){fireworks(false);rose(true);go("s-heart")};
+$("b-letter").onclick=function(){fireworks(false);vid("");rose(true);go("s-heart")};
 
 /* ---- heart ---- */
 $("heart").onclick=function(){
@@ -337,7 +356,7 @@ $("b-gifts").onclick=function(){go("s-final");setTimeout(function(){burst(W*.3,H
   h+='<ellipse cx="132" cy="236" rx="18" ry="10" fill="#c4163f" transform="rotate(20 132 236)"/><ellipse cx="168" cy="236" rx="18" ry="10" fill="#c4163f" transform="rotate(-20 168 236)"/><circle cx="150" cy="238" r="7" fill="#a3132f"/>';
   $("bq").innerHTML=h;
 })();
-$("again").onclick=function(){petals(false);rose(false);fireworks(true,1100);go("s-letter")};
+$("again").onclick=function(){petals(false);rose(false);vid("dim");fireworks(true,vidOK?1800:1100);go("s-letter")};
 
 /* ---- start ---- */
 update();if(!unlocked)tick=setInterval(update,250);
